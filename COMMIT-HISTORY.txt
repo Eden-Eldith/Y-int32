@@ -1,0 +1,1 @@
+e5f513ed60ea19ad48d5c2d6135f82ceccdc68d1 2026-12-25T22:00:04Z Release Y-int32 0.1.0: PyPI package, AVX2/__int128 research suite, and companion paper

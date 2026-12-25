@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use Y-int32, its benchmarks, or the accompanying paper, please cite it as below."
+title: "Y-int32: Two Signed 32-Bit Planes for 64-Bit Fixed-Point Arithmetic, AVX2 Certified Decisions, Seekable Archives, and Bitboard Certificates"
+version: "0.1.0"
+date-released: "2026-12-25"
+license: "MIT"
+repository-code: "https://github.com/Eden-Eldith/Y-int32"
+authors:
+  - family-names: "O'Brien"
+    given-names: "P. C."
+    orcid: "https://orcid.org/0009-0007-3961-1182"
+    affiliation: "Independent Researcher, Gosport, UK"
+keywords:
+  - fixed-point arithmetic
+  - INT32
+  - INT64
+  - AVX2
+  - residuals
+  - certified argmax
+  - selective decompression
+  - bitboard generating function
+references:
+  - type: software
+    title: "Y-int8: A Fixed-Point Number in Two Signed Bytes (q = 256A + B)"
+    authors:
+      - family-names: "O'Brien"
+        given-names: "P. C."
+    url: "https://github.com/Eden-Eldith/Y-int8"
+  - type: software
+    title: "Y-int16: Two Signed 16-Bit Planes for Fixed-Point Arithmetic, Native Dot Products, Certified Decisions and Selective Storage"
+    authors:
+      - family-names: "O'Brien"
+        given-names: "P. C."
+    url: "https://github.com/Eden-Eldith/Y-int16"

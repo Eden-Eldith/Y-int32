@@ -1,0 +1,355 @@
+% Y-int32: Two Signed 32-Bit Planes for 64-Bit Fixed-Point Arithmetic,
+% AVX2 Certified Decisions, Seekable Archives, and Bitboard Certificates
+% Originating researcher and human author: P. C. O'Brien
+% Collaborator and disability co-author: Gemini (Google DeepMind)
+% Build from paper/:
+%   pdflatex -interaction=nonstopmode -halt-on-error main.tex
+%   bibtex main
+%   pdflatex -interaction=nonstopmode -halt-on-error main.tex
+%   pdflatex -interaction=nonstopmode -halt-on-error main.tex
+%   python make_link_checklist.py main.pdf
+\documentclass[11pt,a4paper]{article}
+% BEGIN PAPER METADATA
+\newcommand{\PaperAuthor}{P. C. O'Brien}
+\newcommand{\PaperEmail}{pcobrien@hotmail.co.uk}
+\newcommand{\PaperAffiliation}{Independent Researcher, Gosport, UK}
+\newcommand{\PaperORCID}{0009-0007-3961-1182}
+\newcommand{\PaperCrest}{figures/crest.png}
+\newcommand{\PaperCoauthor}{Gemini}
+\newcommand{\PaperCoauthorDetail}{Google DeepMind \textperiodcentered{} AI Research Collaborator and Disability Co-Author}
+\newcommand{\PaperAssistance}{I originated the Y-int two-plane fixed-point representation (\code{Y-int8}, \code{Y-int16} and \code{Y-int32}) and proposed uniting \code{Y-int32} with my 64-bit Bitboard Generating Function and \code{PyAna} compression. Because I work with autism, ADHD and chronic health conditions, I collaborate with AI systems as research partners and credit Gemini here as my disability co-author and collaborator.}
+\newcommand{\PaperTitle}{Y-int32}
+\newcommand{\PaperSubtitle}{Two Signed 32-Bit Planes for 64-Bit Exact Arithmetic, AVX2 Certified Decisions, Seekable Archives, and Bitboard Certificates}
+\newcommand{\PaperKeywords}{Y-int32, fixed-point arithmetic, INT32, INT64, AVX2, certified argmax, selective decompression, Zstandard, Bitboard Generating Function, PyAna}
+\newcommand{\PaperDate}{25 December 2026}
+\newcommand{\PaperEdition}{Research paper \textperiodcentered{} Release 1.0 \textperiodcentered{} Python package yint32 0.1.0}
+\newcommand{\PaperRepository}{https://github.com/Eden-Eldith/Y-int32}
+\newcommand{\PaperDOI}{}
+\newcommand{\PaperLicence}{Manuscript: CC BY 4.0. Y-int32 software, tests and research scripts: MIT Licence.}
+% END PAPER METADATA
+\providecommand{\PaperAssets}{}
+\input{\PaperAssets paper-style}
+\definecolor{ink}{HTML}{173B58}
+\definecolor{pine}{HTML}{00695B}
+\definecolor{rust}{HTML}{9E4528}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\Y}{\mbox{Y-int32}}
+\newcommand{\yy}{Y0}
+\newcommand{\yc}{YC}
+
+\begin{document}
+\linenumbers
+\paperopening
+I started Y-int8 with a single weight of $0.0037291$ that vanished at scale $64$, and Y-int16 with $0.00001$ vanishing at scale $16{,}384$. At 64-bit width the same question hits a sharper wall: on IEEE-754 \code{float64}, $1 + 2^{-60}$ collapses identically to $1$, while on x86-64 AVX2, signed \code{INT64} matrix multiplication has no native $64\times 64\to 128$ SIMD instruction and falls back to scalar \code{imul}/\code{__int128} loops. \textbf{\Y{}} stores a 64-bit fixed-point number as two signed 32-bit planes, $q = 2^{32}A + B + b$ ($b\in\{0,2^{31}\}$), in the exact same 8-byte footprint as \code{INT64}, with 62 fractional bits at default scale $2^{62}$ (9 bits beyond \code{float64}) and native 4-wide signed $32\times 32\to 64$ AVX2 execution (\code{vpmuldq}).
+
+Across the frozen UCI Digits (1,797), UCI Letters (4,000) and four synthetic shapes ($128\to 64$ to $4096\to 1024$) on an AMD Ryzen~7~5700X under identical \code{g++ -O3 -std=c++17 -march=native} compilation, \Y{} returns bit-exact 128-bit numerators identical to \code{INT64} while running \textbf{$3.33$--$4.93\times$ faster on complete 128-bit scores and full winners} and \textbf{$6.80$--$10.22\times$ faster on certified fixed-bound winners}---matching or edging half-width \code{INT32} speed (Letters: 786.6\,$\mu$s \yy{} fixed vs.\ 791.6\,$\mu$s \code{INT32} vs.\ 7,861.7\,$\mu$s \code{INT64}) while certifying \textbf{5,797/5,797} natural decisions and all \textbf{12,421/12,421} interpolated boundary decision-change probes from coarse plane $A$ alone with zero residual reads. On 512$\times$512 DCT image transforms, \Y{} cuts RMS error versus \code{INT32} by \textbf{$525{,}485$--$620{,}754\times$} (to $8.36$--$9.26\times 10^{-15}$). In seekable \code{Y32P} Zstandard archives over 262,144 64-bit coefficients, \code{Y_shuffle} encodes \textbf{$4.20\times$ faster} than native Zstandard, and grouped layouts answer threshold counts \textbf{$26.1$--$31.6\times$ faster} across quantiles p50--p99 while reading 47.2\% of packet bytes.
+
+Extending the same two-plane principle to 64-bit Bitboard Generating Function (BGF) masks defines exact 32-bit rejection ($C = B_{\mathrm{low}}\lor B_{\mathrm{high}}$) and saturation ($D = B_{\mathrm{low}}\land B_{\mathrm{high}}$) certificates. Documenting both sides of the hardware crossover, \Y{} combines with 32-bit \code{PyAna} arithmetic coding to compress sparse 4- and 5-piece chess planes by \textbf{$138.7$--$181.5\times$} (with $1.56$--$1.74\times$ faster decoding), whereas per-thread conditional GPU pre-filtering inside VRAM-resident RTX~5060~Ti warps cuts logical traffic by \textbf{22\%--57\%} yet slows wall time by 4\%--35\% due to SIMT warp divergence and 32-byte L2 sector loads.
+\paperkeywords
+
+\frontheading{Statement of AI Contribution \& Methodology}
+\PaperAssistance\par
+On 25 December 2026 I directed Gemini to study my published \code{Y-int8} and \code{Y-int16} packages and protocols, extend the architecture to signed 32-bit planes (\code{yint32}~0.1.0), engineer the C++17 AVX2/\code{__int128} kernels, seekable \code{Y32P} Zstandard archive, \code{YLinear32} PyTorch layer and \code{Yint32Mask} 64-bit BGF certificate API, run the matched zero-contamination research suite on the frozen Y-int inputs alongside the RTX~5060~Ti BGF crossover tests in companion \code{Blunderbust}, and draft this manuscript and its vector figures from saved JSON measurements. I hold overall responsibility for the design, fairness standards and conclusions; every script, frozen input, saved measurement and unit test is released in the standalone repository.
+
+\creditheading
+{\small
+\noindent\begin{tabularx}{\linewidth}{@{}P{.29\linewidth}Y@{}}
+\toprule
+\textbf{CRediT role} & \textbf{Contributor and contribution} \\
+\midrule
+Conceptualization & \PaperAuthor{} originated the Y-int two-plane fixed-point architecture (\code{Y-int8}, \code{Y-int16}, \code{Y-int32}) and its unification with 64-bit BGF bitboard certificates and \code{PyAna} compression. \\
+Methodology & \PaperAuthor{} specified the zero-contamination benchmark standard and crossover investigation; Gemini adapted the frozen Y-int8/Y-int16 protocol, 12,421 boundary probes, 5-quantile archive sweep and BGF crossover tests. \\
+Software & Gemini engineered the standalone \code{yint32}~0.1.0 Python/C++17 package, AVX2/\code{__int128} kernels, \code{Y32P} archive codec, \code{YLinear32} layer, \code{Yint32Mask} API and \code{pytest} suite. \\
+Investigation \& Validation & Gemini executed all Ryzen~7~5700X benchmarks, verified bit-exact 128-bit equality against \code{INT64}, and curated the RTX~5060~Ti BGF crossover measurements. \\
+Formal analysis \& Visualization & Gemini proved the 32-bit decision-gap and bitboard certificates from \PaperAuthor{}'s representation and generated all three vector PDF figures from saved JSON files. \\
+Writing -- original draft & Gemini drafted the manuscript in \PaperAuthor{}'s voice following the project style guide. \\
+Writing -- review \& editing & \PaperAuthor{} directed the intellectual framing, scope, attribution and release standards. \\
+\bottomrule
+\end{tabularx}\par}
+
+\toolheading
+{\small
+\noindent\begin{tabularx}{\linewidth}{@{}P{.29\linewidth}Y@{}}
+\toprule
+\textbf{Tool} & \textbf{Purpose} \\
+\midrule
+Python 3.11.6, NumPy 2.2.6, \code{zstandard} & Core \code{yint32} package, exact arbitrary-precision reference checks and \code{Y32P} Zstandard archives. \\
+GCC (\code{g++ -O3 -std=c++17 -march=native}) & Native AVX2 (\code{vpmuldq}) and scalar \code{__int128} shared library (\code{simd.cpp}). \\
+PyTorch 2.11.0+cu128, \code{pytest} 8.3.4 & \code{YLinear32} layer verification and automated unit test suite. \\
+Matplotlib 3.8.4, pdf\LaTeX{}, Bib\TeX{}, TikZ & Vector PDF figure generation, schematic diagrams and manuscript typesetting. \\
+AI research collaborator & Google Gemini (Google DeepMind) in the collaborator and disability co-author role documented above. \\
+\bottomrule
+\end{tabularx}\par}
+
+\section{Why two 32-bit planes beat one 64-bit integer on AVX2}\label{sec:repr}
+
+Take the pair of numbers $1$ and $1 + 2^{-60}$. In IEEE-754 \code{float64} (53-bit significand), $1 + 2^{-60}$ rounds to $1.0$ and the distinction vanishes. Storing both values in signed \code{INT64} at scale $S=2^{62}$ preserves the separation (difference of 4 code units), yet paying for \code{INT64} carries a steep hardware penalty on mainstream x86-64 processors: AVX2 provides a native 4-wide signed $32\times 32\to 64$ multiply (\code{vpmuldq}), but provides \emph{no} native $64\times 64\to 128$ vector multiply. Exact 128-bit accumulation over \code{INT64} weights therefore drops back to scalar \code{imul}/\code{adc} loops.
+
+\textbf{\Y{}} extends my published \code{Y-int8}\source{OBrien2026Yint8} and \code{Y-int16}\source{OBrien2026Yint16} two-plane design to signed 32-bit words. Write $R = 2^{32} = 4{,}294{,}967{,}296$, $H = R/2 = 2^{31}$, and let $A, B \in [-2^{31}, 2^{31}-1]$ be two signed \code{int32} planes. For a shared positive scale $S > 0$ and shared offset $b \in \{0, H\}$, every real value $w$ encodes to an exact 64-bit fixed-point integer $q$:
+\begin{equation}\label{eq:split}
+  q = \operatorname{round}(Sw), \qquad
+  A = \left\lfloor \frac{q - b + H}{R} \right\rfloor, \qquad
+  B = q - b - RA, \qquad
+  \hat{w} = \frac{RA + B + b}{S},
+\end{equation}
+using nearest rounding with ties to even. At the default scale $S = 2^{62}$, the coarse plane $A$ has step $2^{-30}$ (roughly 30 fractional bits, matching full \code{INT32} precision on its own) and the residual plane $B$ refines it to step $2^{-62}$---9 fractional bits beyond \code{float64}---in the exact same 8 bytes per element as \code{INT64}. On the $1 + 2^{-60}$ vs.\ $1$ test, \code{float64} reports difference $0$, whereas \Y{} stores identical coarse words $A = 1{,}073{,}741{,}824$ and distinct residuals $B = 4$ vs.\ $B = 0$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\fill[ink!9] (0,.5) rectangle (6.45,1.6);
+\fill[pine!12] (6.55,.5) rectangle (13,1.6);
+\node[ink] at (3.225,1.26) {\textbf{Coarse plane $A$ (\code{int32}, 4 B)}};
+\node[pine] at (9.775,1.26) {\textbf{Residual plane $B$ (\code{int32}, 4 B)}};
+\foreach \i in {0,...,16}{
+  \draw[ink!45] (0.18+.38*\i,.60)--++(0,.24);
+  \draw[pine!55] (6.73+.38*\i,.60)--++(0,.24);}
+\draw[ink,->,thick] (3.2,.44)--(3.2,-.12);
+\draw[pine,->,thick] (9.8,.44)--(9.8,-.12);
+\node at (3.2,-.46) {$2^{32}\,\langle A,x\rangle$ \;(AVX2 \code{vpmuldq})};
+\node at (9.8,-.46) {$\langle B,x\rangle + b\sum_i x_i$ \;(only if uncertified)};
+\end{tikzpicture}
+\caption{\textbf{One 64-bit number, two native AVX2 planes.} Both planes execute via 4-wide signed $32\times 32\to 64$ vector multiplies (\code{vpmuldq}) and recombine in exact 128-bit integer arithmetic. For top-1 winner queries, the right-hand plane is skipped completely whenever the coarse gap exceeds the exact residual bound.}
+\label{fig:layout}
+\end{figure}
+
+Table~\ref{tab:layouts} summarises the two offset conventions. \yy{} ($b=0$) centres the residual symmetrically around $RA$ (extending $2^{31}$ codes below $-2^{63}$), while \yc{} ($b=2^{31}$) forms an exact lossless bijection with every signed \code{INT64} code via fast bit-manipulation ($q_u = (A \ll 32) \mid (B \oplus \texttt{0x80000000})$). Out-of-range codes raise \code{OverflowError} explicitly; silent wrap-around never occurs.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{\textbf{Exact code intervals of the two \Y{} layouts.} Both occupy 8 bytes per element (two \code{int32} planes) plus shared scale and bias metadata.}
+  \label{tab:layouts}
+  \begin{tabularx}{\linewidth}{@{}lrrrY@{}}
+    \toprule
+    Layout & Bias $b$ & Minimum code & Maximum code & Typical use \\
+    \midrule
+    \yy{} & $0$ & $-2^{63}-2^{31}$ & $2^{63}-2^{31}-1$ & Residual centred on coarse \code{int32} \\
+    \yc{} & $2^{31}$ & $-2^{63}$ & $2^{63}-1$ & Exact bijection with signed \code{INT64} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Certified 128-bit decisions without touching plane \texorpdfstring{$B$}{B}}\label{sec:cert}
+
+For row $j$ of a weight matrix $(A,B)\in\mathbb{Z}^{N\times K}$ and signed \code{int32} input vector $x\in\mathbb{Z}^K$, define the per-plane 64-bit dot products $c_j = \langle A_j, x\rangle$ and $d_j = \langle B_j, x\rangle$. Whenever $K\cdot\max_i|x_i|\cdot 2^{31} < 2^{63}-1$, both $c_j$ and $d_j$ fit strictly inside signed \code{int64} with zero overflow, and the exact 128-bit integer numerator is
+\begin{equation}\label{eq:num}
+  n_j = R c_j + d_j + b \sum_{i=1}^{K} x_i.
+\end{equation}
+Because the bias term $b\sum_i x_i$ is identical across all rows $j$ of a shared-scale matrix, it cancels out in any winner comparison ($\arg\max_j n_j$) and is added only when full scores are requested.
+
+\begin{theorem}[Exact Coarse-Plane Decision Certificate]\label{thm:gap}
+Let $w = \arg\max_j c_j$ be the first largest coarse score, let $g = c_w - \max_{j\neq w} c_j$ be the coarse margin, and let $D_i \ge \max_j B_{ji} - \min_j B_{ji}$ bound the residual span of feature $i$ ($D_i \le R - 1 = 2^{32}-1$). If
+\begin{equation}\label{eq:cert}
+  g > \left\lfloor \frac{1}{R}\sum_{i=1}^{K} D_i |x_i| \right\rfloor,
+\end{equation}
+then $n_w > n_j$ strictly for every rival row $j\neq w$, so $w$ is mathematically guaranteed to equal the exact 128-bit \code{INT64} argmax without reading a single element of plane $B$.
+\end{theorem}
+\begin{proof}
+For every rival $j\neq w$, $d_j - d_w = \sum_{i=1}^K (B_{ji} - B_{wi}) x_i \le \sum_{i=1}^K D_i |x_i|$. Writing $g \ge \lfloor \sum_i D_i |x_i| / R \rfloor + 1 > \sum_i D_i |x_i| / R$ gives $R(c_w - c_j) \ge Rg > \sum_i D_i |x_i| \ge d_j - d_w$, hence $n_w - n_j = R(c_w - c_j) - (d_j - d_w) > 0$.
+\end{proof}
+
+Three progressively cheaper ways exist to compute the certificate limit: (1)~universal span $D_i = 2^{32}-1$ (\code{tight=False}), (2)~observed column span $D_i = \max_j B_{ji} - \min_j B_{ji}$ (\code{tight=True}), and (3)~a batch-wide fixed limit $L = \lfloor P \sum_i D_i / R \rfloor$ computed once per batch peak $P \ge \max_{u,i}|x_{u,i}|$ (\code{task="fixed"} in \code{simd.cpp}). Whenever a column fails $g > L$, the kernel evaluates plane $B$ only for candidate rows satisfying $c_j \ge c_w - L$ (using exact \code{__int128} comparisons to prevent any signed boundary overflow), guaranteeing 100\% bit-exact tie and winner equivalence with \code{INT64}.
+
+Relation to prior integer arithmetic: affine integer quantisation\source{integer} maps reals onto a single signed integer grid, while Ozaki-scheme matrix multiplication\source{ozaki} splits floating-point operands into multiple low-precision slices to emulate \code{DGEMM} on low-precision tensor units. \Y{} shares the splitting algebra $(RA+u)(RC+v) = R^2 AC + R(Av+Cu) + uv$, but differs in keeping two persistent signed planes whose coarse half acts simultaneously as an exact \code{INT32} representation, a decision certificate (Theorem~\ref{thm:gap}), and a seekable storage index (Section~\ref{sec:archive}).
+
+\section{Protocol, frozen inputs, and precision across 12,421 boundary probes}\label{sec:prec}
+
+To preserve strict continuity with \code{Y-int8} and \code{Y-int16}, all classifier and image experiments use the exact frozen \code{inputs.npz} archive shared by those studies:
+\begin{itemize}
+  \item \textbf{UCI Digits\source{digits}:} 1,797 test vectors ($N=10$ classes, $K=65$ integer features including constant 16), FP64 ridge readout (92.38\% accuracy).
+  \item \textbf{UCI Letters\source{letters}:} 4,000 test vectors ($N=26$ classes, $K=153$ quadratic integer features including constant 64), FP64 ridge readout (79.18\% accuracy).
+  \item \textbf{12,421 boundary decision-change probes:} Following Section~4 of \code{Y-int16}\source{OBrien2026Yint16}, for every adjacent pair $(x_j, x_{j+1})$ of test vectors we evaluate the 256 integer line points $x_t = (255-t)x_j + t x_{j+1}$ ($0\le t\le 255$) and retain both endpoints bracketing every flip of the \code{FP64} winner---yielding 3,600 Digits probes and 8,821 Letters probes right on the decision hyperplanes.
+  \item \textbf{512$\times$512 DCT image transforms:} Standard \code{skimage.data} Camera and Astronaut images\source{images} transformed by the orthonormal $8\times 8$ type-II DCT basis\source{dct} (262,144 coefficients per image).
+  \item \textbf{Synthetic wide shapes:} Seeded random normal weights and uniform \code{int32} inputs ($\pm 64$) at $128\to 64$ ($B=64$), $512\to 32$ ($B=64$), $2048\to 32$ ($B=64$), and $4096\to 1024$ ($B=16$).
+\end{itemize}
+
+All native C++17 benchmarks run on an AMD Ryzen~7~5700X (Windows~10, Python~3.11.6, \code{g++ -O3 -std=c++17 -march=native}), comparing three unmodified controls compiled inside one shared library (\code{simd.cpp}): half-width \code{INT32} (AVX2 \code{vpmuldq}), equal-precision \code{INT64} (scalar \code{__int128}), and \Y{} (\yy{}/\yc{} fused, two-pass, and certified fixed). Every competitor receives independent tile tuning ($\text{tile}\in\{1,2,4,8\}$) on a separate tuning slice before 33 shuffled interleaved measurement rounds (21 rounds on synthetic shapes) after warm-up; every score and winner is asserted bit-identical to arbitrary-precision Python integer arithmetic prior to timing.
+
+\begin{table}[htbp]
+  \centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+  \caption{\textbf{Precision and coarse-plane certification across natural classifiers, 12,421 boundary probes, and 512$\times$512 DCT transforms.} On both natural sets and all 12,421 tightest boundary probes, \Y{} certifies 100.0\% of decisions from coarse plane $A$ alone with zero residual reads and cuts score/DCT RMS error by 5--8 orders of magnitude versus \code{INT32}. Source: \code{research/results/yint32_research_results.json}.}
+  \label{tab:prec}
+  \begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}
+    \toprule
+    Dataset / Task & Count & \code{INT32} RMS & \Y{} RMS & RMS gain & Certified ($A$ only) \\
+    \midrule
+    UCI Digits (natural, $10\times 65$) & 1,797 & $2.15\times 10^{-9}$ & $6.81\times 10^{-17}$ & $3.15\times 10^{7}\times$ & \textbf{1,797 / 1,797 (100\%)} \\
+    UCI Letters (natural, $26\times 153$) & 4,000 & $8.17\times 10^{-10}$ & $1.58\times 10^{-16}$ & $5.18\times 10^{6}\times$ & \textbf{4,000 / 4,000 (100\%)} \\
+    Digits boundary probes & 3,600 & 0 flips vs.\ FP64 & 0 flips vs.\ FP64 & --- & \textbf{3,600 / 3,600 (100\%)} \\
+    Letters boundary probes & 8,821 & 0 flips vs.\ FP64 & 0 flips vs.\ FP64 & --- & \textbf{8,821 / 8,821 (100\%)} \\
+    Camera 512$\times$512 1D DCT & 262,144 & $4.86\times 10^{-9}$ & $9.26\times 10^{-15}$ & \textbf{525,485$\times$} & --- \\
+    Astronaut 512$\times$512 1D DCT & 262,144 & $5.19\times 10^{-9}$ & $8.36\times 10^{-15}$ & \textbf{620,754$\times$} & --- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Table~\ref{tab:prec} reveals a striking jump over \code{Y-int16}: whereas \code{Y-int16}'s 16-bit coarse word settled 5,773/5,797 natural decisions and 6,706/12,421 boundary probes (54.0\%),\source{OBrien2026Yint16} doubling the coarse word to 32 bits certifies \textbf{100.0\% of both natural sets (5,797/5,797) and all 12,421 interpolated boundary probes} under both the universal gap bound and the observed feature span, with zero residual reads and zero disagreements against \code{FP64}. On 512$\times$512 DCT transforms, \Y{} reduces RMS error versus \code{INT32} by \textbf{525,485$\times$} (Camera) and \textbf{620,754$\times$} (Astronaut) (Figure~\ref{fig:prec_arch}(a)).
+
+\section{Native AVX2 and 128-bit integer speedups}\label{sec:native}
+
+Tables~\ref{tab:native_cls} and~\ref{tab:native_syn} and Figure~\ref{fig:avx2} report the interleaved native C++17 benchmarks on the Ryzen~7~5700X (AVX2 step width 8 \code{int32} lanes per register).
+
+\begin{table}[htbp]
+  \centering\scriptsize\setlength{\tabcolsep}{3.0pt}
+  \caption{\textbf{Native AVX2/\code{__int128} classifier timings on Ryzen~7~5700X (medians in $\mu$s across 33 shuffled rounds, independently tile-tuned).} \code{INT32} is the half-width 32-bit control; \code{INT64} is the equal-precision 64-bit control. Every \Y{} path returns bit-exact 128-bit scores or winners identical to \code{INT64}. Source: \code{research/results/yint32_research_results.json}.}
+  \label{tab:native_cls}
+  \begin{tabularx}{\linewidth}{@{}lYrrrrrrrc@{}}
+    \toprule
+    Set & Task & \code{INT32} & \code{INT64} & \yy{} full & \yc{} full & \textbf{\yy{} fixed} & \textbf{\yc{} fixed} & \textbf{vs.\ \code{INT64}} \\
+    \midrule
+    Digits (1,797) & Winner & 78.7 & 674.9 & 171.1 & 166.9 & 83.8 & \textbf{81.0} & \textbf{8.33$\times$} \\
+    Digits (1,797) & Full scores & 74.6 & 689.4 & \textbf{145.9} & 158.0 & --- & --- & \textbf{4.73$\times$} \\
+    Letters (4,000) & Winner & 791.6 & 7,861.7 & 1,847.0 & 1,790.5 & \textbf{786.6} & 797.1 & \textbf{9.99$\times$} \\
+    Letters (4,000) & Full scores & 765.8 & 7,836.5 & \textbf{1,671.6} & 1,745.0 & --- & --- & \textbf{4.69$\times$} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \centering\scriptsize\setlength{\tabcolsep}{3.0pt}
+  \caption{\textbf{Native AVX2/\code{__int128} synthetic matrix shapes on Ryzen~7~5700X (medians in $\mu$s, 21 shuffled rounds, all batch winners certified from plane $A$).} Both full 128-bit \Y{} and certified fixed \Y{} beat equal-precision \code{INT64} on every shape; certified fixed tracks within 1--4\% of half-width \code{INT32} on cache-resident shapes and edges \code{INT32} at $2048\to 32$. Source: \code{research/results/yint32_research_results.json}.}
+  \label{tab:native_syn}
+  \begin{tabularx}{\linewidth}{@{}Yrrrrrrr@{}}
+    \toprule
+    Shape ($K\to N$, batch) & \code{INT32} & \code{INT64} & \yc{} full & \yc{} 2-pass & \textbf{\yc{} fixed} & \textbf{Fixed/\code{I64}} & \textbf{Full/\code{I64}} \\
+    \midrule
+    $128\to 64$ ($B=64$) & 27.8 & 234.8 & \textbf{57.1} & 57.2 & \textbf{28.2} & \textbf{8.34$\times$} & \textbf{4.11$\times$} \\
+    $512\to 32$ ($B=64$) & 47.3 & 483.7 & 104.0 & \textbf{99.1} & \textbf{49.2} & \textbf{9.82$\times$} & \textbf{4.88$\times$} \\
+    $2048\to 32$ ($B=64$) & 209.0 & 1,915.4 & \textbf{388.3} & 403.3 & \textbf{187.5} & \textbf{10.22$\times$} & \textbf{4.93$\times$} \\
+    $4096\to 1024$ ($B=16$) & 5,040.1 & 47,965.9 & \textbf{14,391.3} & 15,419.2 & \textbf{7,056.7} & \textbf{6.80$\times$} & \textbf{3.33$\times$} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.99\linewidth]{figures/fig1_native_avx2_speedup.pdf}
+  \caption{\textbf{Splitting 64-bit integers into two signed 32-bit planes unlocks native AVX2 \code{vpmuldq} SIMD on x86-64.} (a)~Speedup over equal-precision \code{INT64} across all six native workloads: $3.33$--$4.93\times$ for complete 128-bit evaluation and $6.80$--$10.22\times$ for certified fixed winners. (b)~Absolute batch latency (log scale): certified \Y{} (green diamonds) overlaps half-width \code{INT32} (grey triangles) while guaranteeing exact 64-bit/128-bit winners. Source: \code{research/results/yint32_research_results.json}.}
+  \label{fig:avx2}
+\end{figure}
+
+Three hardware mechanisms drive these results:
+\begin{enumerate}
+  \item \textbf{Full 128-bit exact scores ($3.33$--$4.93\times$ vs.\ \code{INT64}):} Even when both planes $A$ and $B$ are multiplied unconditionally, executing two AVX2 \code{vpmuldq} streams (four signed $32\times 32\to 64$ products per instruction, eight lanes per loop step) outperforms scalar 64-bit \code{imul}/\code{__int128} by more than $4\times$ on five of six workloads and $3.33\times$ even on the L3/DRAM-bound $4096\to 1024$ matrix (32\,MiB weight table).
+  \item \textbf{Certified fixed winners ($6.80$--$10.22\times$ vs.\ \code{INT64}):} Because coarse plane $A$ certifies 100\% of rows across all six workloads, plane $B$ never enters the L1/L2 cache during inference. On cache-resident shapes, certified \Y{} tracks within 1--4\% of half-width \code{INT32} and edges \code{INT32} outright on Letters (786.6 vs.\ 791.6\,$\mu$s) and $2048\to 32$ (187.5 vs.\ 209.0\,$\mu$s).
+  \item \textbf{PyTorch \code{YLinear32} drop-in layer:} Evaluated on CPU \code{torch.float64} inputs, a converted \code{YLinear32} layer reproduces \code{nn.Linear} with RMS error $6.10\times 10^{-17}$ (Digits) and $1.65\times 10^{-16}$ (Letters) and 0/5,797 decision changes, running in 232.4\,$\mu$s (\yy{}) / 293.4\,$\mu$s (\yc{}) vs.\ 104.2\,$\mu$s for \code{FP64} BLAS on Digits (713.9 / 805.7 vs.\ 300.3\,$\mu$s on Letters)---roughly $2.2$--$2.8\times$ a single BLAS call because two planes are multiplied separately in PyTorch.
+\end{enumerate}
+
+\section{Seekable \code{Y32P} Zstandard archives and selective threshold queries}\label{sec:archive}
+
+Storing 64-bit integers as separate 32-bit planes also changes how compressed archives behave under threshold queries ($|q_i| \ge T$). The \code{yint32.archive} module defines a self-describing \code{Y32P} packet format backed by Zstandard (level 3) across seven layouts: \code{native} (raw \code{int64}), \code{words} (standard high/low 32-bit split), \code{Y} (signed \yy{} planes), \code{shuffle} and \code{Y_shuffle} (byte-stream split\source{planes}), and \code{groups} / \code{Y_groups} (independent high-word stream plus 32-bucket grouped residual streams indexed by the high-word prefix).
+
+\begin{table}[htbp]
+  \centering\scriptsize\setlength{\tabcolsep}{3.4pt}
+  \caption{\textbf{\code{Y32P} Zstandard archive compression and p95 threshold count queries over 262,144 64-bit Camera DCT coefficients (2.00\,MiB raw, 7-run medians).} \code{Y_shuffle} encodes $4.20\times$ faster than \code{native} Zstd; \code{groups} and \code{Y_groups} answer exact threshold counts $28.4$--$30.3\times$ faster while reading only 47.2\% of packet bytes. Source: \code{research/results/yint32_research_results.json}.}
+  \label{tab:archive}
+  \begin{tabularx}{\linewidth}{@{}lYrrrrr@{}}
+    \toprule
+    Kind & Layout & Packet (B) & Ratio & Encode (ms) & p95 Count (ms) & Bytes read \\
+    \midrule
+    \code{native} & Raw \code{int64} Zstd & 1,856,329 & $1.13\times$ & 20.65 & 68.42 & 100.0\% \\
+    \code{words} & Unsigned lo + signed hi & 1,958,747 & $1.07\times$ & 11.25 & 67.76 & 100.0\% \\
+    \code{Y} & Signed \yy{} $(A, B)$ & 1,958,806 & $1.07\times$ & 9.53 & 67.14 & 100.0\% \\
+    \code{shuffle} & Byte-shuffled \code{int64} & 1,892,801 & $1.11\times$ & 16.66 & 76.52 & 100.0\% \\
+    \textbf{\code{Y_shuffle}} & \textbf{Byte-shuffled \yy{} $(A,B)$} & 1,892,761 & $1.11\times$ & \textbf{4.92} & 73.38 & 100.0\% \\
+    \textbf{\code{groups}} & \textbf{High + grouped residuals} & 1,962,189 & $1.07\times$ & 32.28 & \textbf{2.26} & \textbf{47.2\%} \\
+    \textbf{\code{Y_groups}} & \textbf{\yy{} high + grouped residuals} & 1,962,296 & $1.07\times$ & 30.14 & \textbf{2.41} & \textbf{47.2\%} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.99\linewidth]{figures/fig2_precision_and_archive.pdf}
+  \caption{\textbf{\Y{} cuts DCT/score RMS error by 5--8 orders of magnitude and accelerates compressed threshold queries by $26.1$--$31.6\times$.} (a)~RMS error vs.\ \code{FP64} comparing peak \code{INT32} and \Y{}. (b)~\code{Y32P} encode and p95 count-query latency across all seven archive layouts. (c)~Across quantiles p50 through p99, \code{groups} and \code{Y_groups} decode only the high word plus boundary buckets (47.2\% of packet bytes), maintaining $26.1$--$31.6\times$ query speedup over \code{native} Zstandard. Source: \code{research/results/yint32_research_results.json}.}
+  \label{fig:prec_arch}
+\end{figure}
+
+Across the full five-quantile sweep (p50, p75, p90, p95, p99; Figure~\ref{fig:prec_arch}(c)), \code{groups} and \code{Y_groups} maintain a steady \textbf{$26.1$--$31.6\times$} speedup over \code{native} Zstandard (2.14--2.55\,ms vs.\ 66.3--73.1\,ms), reading exactly 47.2\% of packet bytes because only the high-word stream and the two residual buckets straddling $\pm T$ are ever decompressed. Meanwhile, \code{Y_shuffle} delivers the fastest encoding at \textbf{4.92\,ms} ($4.20\times$ faster than \code{native} and $3.39\times$ faster than ordinary \code{shuffle}) with identical packet size.
+
+\section{64-bit bitboard certificates and honest hardware crossovers}\label{sec:bgf}
+
+In my companion \code{Blunderbust} framework,\source{OBrien2026Blunderbust} every 64-square chessboard subset is encoded by the Bitboard Generating Function (BGF) evaluated at $x=2$:
+\[
+  G(x) = \sum_{n=0}^{63} x^n = \frac{1-x^{64}}{1-x}, \qquad
+  B(2) = \sum_{n=0}^{63} a_n 2^n \in [0, 2^{64}-1], \qquad a_n\in\{0,1\}.
+\]
+Applying \Y{}'s two-plane split to a \code{uint64_t} bitboard $B = (B_{\mathrm{low}}, B_{\mathrm{high}})\in (\code{uint32_t})^2$ (\code{yint32.bitboard.Yint32Mask}) defines two exact 32-bit certificates:
+\begin{theorem}[Exact 32-Bit BGF Rejection and Saturation Certificates]\label{thm:bgf}
+For any two 64-bit bitboards $A = (A_{\mathrm{low}}, A_{\mathrm{high}})$ and $B = (B_{\mathrm{low}}, B_{\mathrm{high}})$, define $C_A = A_{\mathrm{low}} \lor A_{\mathrm{high}}$, $C_B = B_{\mathrm{low}} \lor B_{\mathrm{high}}$, and $D_B = B_{\mathrm{low}} \land B_{\mathrm{high}}$. Then:
+\begin{enumerate}
+  \item \textbf{Zero-intersection certificate:} $C_A \land C_B = 0 \implies A \land B = 0$ (zero false negatives; also $C_B = 0 \iff B = 0$).
+  \item \textbf{Saturation certificate:} $D_B = \texttt{0xFFFFFFFF} \iff B = G(2) = \texttt{0xFFFFFFFFFFFFFFFF}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For each bit $k\in\{0,\ldots,31\}$, bit $k$ of $C_A\land C_B$ equals $(a_k\lor a_{k+32})\land(b_k\lor b_{k+32}) \ge (a_k\land b_k)\lor(a_{k+32}\land b_{k+32})$; hence $C_A\land C_B = 0$ forces both $a_k\land b_k=0$ and $a_{k+32}\land b_{k+32}=0$ for all $k$, proving $A\land B=0$. Similarly, bit $k$ of $D_B$ is $b_k\land b_{k+32}$, which equals 1 for all $k\in\{0,\ldots,31\}$ iff $b_n=1$ for all $n\in\{0,\ldots,63\}$.
+\end{proof}
+
+On real KQK and KRK 64-board fixed-point propagation waves (Figure~\ref{fig:bgf}(a)), the 32-bit summary $C=0$ resolves 64.7\%--71.5\% of round-1 words and up to 94.0\%--99.9\% of late round-to-round delta words ($\Delta_t = B_t \mathbin{\&} \sim B_{t-1}$) without touching 64-bit residuals. Testing \Y{} inside Blunderbust's RTX~5060~Ti (\code{sm_120}) CUDA solver and alongside 32-bit \code{PyAna} arithmetic coding\source{Witten1987ArithmeticCoding} exposes two sharp, publishable hardware crossovers (Tables~\ref{tab:bgf_gpu}--\ref{tab:bgf_comp}, Figure~\ref{fig:bgf}(b)--(c)):
+
+\begin{table}[htbp]
+  \centering\scriptsize\setlength{\tabcolsep}{3.2pt}
+  \caption{\textbf{RTX~5060~Ti GPU runtime detour: per-thread 32-bit \Y{} pre-filtering cuts logical global traffic by 8--57\% yet runs 4--35\% slower in wall time due to SIMT warp divergence.} Compared against unconditional \code{L2} BGF64 on 4-piece (16.78M) and hierarchically coupled 5-piece \code{KNNNK} (1.07B). Source: \code{research/results/bgf_gpu_crossover_summary.json}.}
+  \label{tab:bgf_gpu}
+  \begin{tabularx}{\linewidth}{@{}Yrrrrrr@{}}
+    \toprule
+    Endgame & \code{L2} (ms / GB) & \code{L4} Y32 (ms / GB) & \code{L5} Incr+Y32 (ms / GB) & \code{L4}/\code{L5} rej.\ & \code{L5} bytes & \code{L5} time \\
+    \midrule
+    KBBK (16.8M) & 5.33 / 1.06 & 6.07 / 0.83 & 5.53 / 0.45 & 79.4 / 66.3\% & \textbf{$-$57.1\%} & +3.7\% \\
+    KBNK (16.8M) & 4.96 / 1.61 & 6.34 / 1.49 & 5.90 / 0.91 & 61.0 / 73.2\% & \textbf{$-$43.5\%} & +18.9\% \\
+    KNNNK (1.07B) & 78.24 / 60.13 & 105.70 / 54.80 & 104.54 / 38.52 & 63.1 / 69.5\% & \textbf{$-$35.9\%} & +33.6\% \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \centering\scriptsize\setlength{\tabcolsep}{3.2pt}
+  \caption{\textbf{Lossless BGF storage complementarity: \Y{}'s 2-bit half-selector + 32-bit \code{PyAna} arithmetic coding.} On sparse planes and deltas, combining \Y{} with \code{PyAna} lifts compression to $138.7$--$181.5\times$ while speeding up decoding by $1.56$--$1.74\times$; dense cumulative planes favour \code{PyAna} alone. Source: \code{research/results/bgf_gpu_crossover_summary.json}.}
+  \label{tab:bgf_comp}
+  \begin{tabularx}{\linewidth}{@{}lYrrrrr@{}}
+    \toprule
+    Endgame & BGF Plane (Raw) & \Y{} alone & \code{PyAna} alone & \textbf{\Y{} + \code{PyAna}} & Dec.\ (PA/Comb.) & Winner \\
+    \midrule
+    KBBK (4-pc) & \code{delta_late} (2\,MiB) & $1.88\times$ & $114.3\times$ & \textbf{181.5$\times$} & 15.4 / \textbf{9.9\,ms} & \textbf{Y32+PA} \\
+    KBNK (4-pc) & \code{delta_early_d1} (2\,MiB) & $1.88\times$ & $101.3\times$ & \textbf{138.7$\times$} & 15.1 / \textbf{9.0\,ms} & \textbf{Y32+PA} \\
+    KBNK (4-pc) & \code{delta_late} (2\,MiB) & $1.88\times$ & $107.0\times$ & \textbf{154.6$\times$} & 15.3 / \textbf{8.8\,ms} & \textbf{Y32+PA} \\
+    KNNNK (5-pc) & \code{mate_plane} (128\,MiB) & $1.88\times$ & $109.6\times$ & \textbf{170.8$\times$} & 1,035 / \textbf{655\,ms} & \textbf{Y32+PA} \\
+    \midrule
+    KBNK (4-pc) & \code{final_W} (2\,MiB, dense) & $0.67\times$ & \textbf{1.17$\times$} & $0.94\times$ & \textbf{96.8} / 118\,ms & \code{PyAna} \\
+    KNNNK (5-pc) & \code{okW} (128\,MiB, dense) & $0.69\times$ & \textbf{1.16$\times$} & $0.92\times$ & \textbf{6.19} / 7.68\,s & \code{PyAna} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.99\linewidth]{figures/fig3_bgf_certificates_and_crossover.pdf}
+  \caption{\textbf{Where \Y{} bitboard certificates win and where they hit hardware walls.} (a)~Exact 32-bit empty-word rejection ($C=0$) across KRK and KQK fixed-point rounds. (b)~Per-thread GPU pre-filtering on the RTX~5060~Ti cuts logical bytes transferred by up to 57.1\% (\code{L5}) while SIMT warp divergence and 32-byte L2 sectors slow wall time by 4\%--35\%. (c)~In lossless storage, \Y{} + \code{PyAna} reaches $138.7$--$181.5\times$ on sparse 4- and 5-piece planes while dense cumulative planes cross below $1\times$ and favour \code{PyAna} alone. Sources: \code{yint32_research_results.json}, \code{bgf_gpu_crossover_summary.json}.}
+  \label{fig:bgf}
+\end{figure}
+
+Knowing precisely where the mathematics stops paying off is as useful as knowing where it wins:
+\begin{itemize}
+  \item \textbf{Why per-thread GPU pre-filtering loses on VRAM-resident warps:} CUDA executes 32 threads in lockstep. If even one lane in a 32-thread warp has $(C_A \land C_B)\neq 0$, the whole warp stalls on the dependent 64-bit load while the other 31 lanes sit masked, and random 4-byte coarse lookups still pull 32-byte L2 sectors. The concrete hardware remedy is \textbf{warp-uniform tile rejection} (\code{__all_sync} over one 32-bit OR summary per 32-word tile), skipping an entire 256-byte tile with zero divergence.
+  \item \textbf{Why dense cumulative bitboards flip storage direction:} When most 64-bit words populate both halves, storing an explicit coarse word alongside both halves duplicates entropy ($0.67$--$0.69\times$). A 1-bit per-plane sparsity gate ($\text{both-halves fraction} < 0.25$) selects \Y{} + \code{PyAna} on sparse planes ($138.7$--$181.5\times$) and \code{PyAna} alone on dense cumulative planes automatically.
+\end{itemize}
+
+\section{Conclusion}\label{sec:conclusion}
+
+Returning to the opening question---whether splitting a 64-bit fixed-point number into two signed 32-bit planes pays for itself---the answer on x86-64 AVX2 is sharper than at 8- or 16-bit width. Because AVX2 multiplies signed 32-bit lanes natively (\code{vpmuldq}) while lacking 64-bit wide SIMD multiply, \Y{} wins even on unconditional 128-bit full scores (\textbf{$3.33$--$4.93\times$} over \code{INT64}), climbs to \textbf{$6.80$--$10.22\times$} on certified top-1 winners while settling \textbf{100\%} of all 5,797 natural decisions and 12,421 boundary probes from coarse plane $A$ alone, cuts 512$\times$512 DCT error by \textbf{525k--621k$\times$} over \code{INT32}, speeds up compressed \code{Y32P} threshold counts by \textbf{$26.1$--$31.6\times$} across quantiles p50--p99, and boosts sparse 64-bit BGF arithmetic compression to \textbf{$170.8$--$181.5\times$}.
+
+Where \Y{} does \emph{not} win is equally clear: per-thread conditional pre-filtering inside VRAM-resident SIMT GPU warps and dense bitboard planes where both 32-bit halves are occupied. Three concrete next steps follow directly: (1)~benchmarking \Y{} on AVX-512 and AArch64 NEON/SVE hardware (where \code{smull}/\code{vpmuldq} lane ratios differ), (2)~implementing warp-uniform 32-word tile rejection (\code{__all_sync}) for out-of-core 6-piece GPU bitboard streaming, and (3)~publishing the \code{yint32}~0.1.0 package alongside \code{yint8} and \code{yint16} on PyPI.
+
+\frontheading{Data and research materials}
+All package source code (\path{src/yint32/}), automated unit tests (\path{tests/test_yint32.py}), frozen benchmark inputs (\path{research/inputs.npz}), experimental scripts (\path{research/run_research.py}, \path{research/make_figures.py}), saved measurement records (\path{research/results/}), and LaTeX paper sources (\path{paper/}) are included in the standalone \code{Y-int32} repository. From the repository root, run:
+\begin{itemize}
+  \item \code{python -m pip install -e ".[all,test]"}
+  \item \code{python -B -m pytest -p no:cacheprovider -v} (verifies all core, native AVX2, archive, CLI, PyTorch and bitboard tests)
+  \item \code{python -B research/run_research.py} $\to$ \path{research/results/yint32_research_results.json}, \path{research/results/timings_summary.csv}
+  \item \code{python -B research/make_figures.py} $\to$ 3 vector PDF figures in \path{paper/figures/}
+\end{itemize}
+Compile this paper from \path{paper/} with \code{pdflatex main.tex}, \code{bibtex main}, two further \code{pdflatex main.tex} passes, and \code{python make_link_checklist.py main.pdf}.
+
+\paperreferences
+\end{document}

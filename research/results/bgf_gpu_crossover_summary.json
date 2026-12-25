@@ -1,0 +1,116 @@
+{
+  "gpu_name": "NVIDIA GeForce RTX 5060 Ti",
+  "gpu_bgf_detour": [
+    {
+      "endgame": "KBBK",
+      "l2_ms": 5.3305,
+      "l2_bytes": 1059594112,
+      "l4_ms": 6.0708,
+      "l4_bytes": 827659136,
+      "l4_rej_pct": 79.4,
+      "l5_ms": 5.5257,
+      "l5_bytes": 454402080,
+      "l5_rej_pct": 66.3,
+      "l4_bytes_cut_pct": 21.9,
+      "l5_bytes_cut_pct": 57.1
+    },
+    {
+      "endgame": "KBNK",
+      "l2_ms": 4.964,
+      "l2_bytes": 1614992864,
+      "l4_ms": 6.3428,
+      "l4_bytes": 1494146720,
+      "l4_rej_pct": 61.0,
+      "l5_ms": 5.9021,
+      "l5_bytes": 911848404,
+      "l5_rej_pct": 73.2,
+      "l4_bytes_cut_pct": 7.5,
+      "l5_bytes_cut_pct": 43.5
+    },
+    {
+      "endgame": "KNNNK_5pc",
+      "l2_ms": 78.2433,
+      "l2_bytes": 60125249152,
+      "l4_ms": 105.7033,
+      "l4_bytes": 54803104096,
+      "l4_rej_pct": 63.1,
+      "l5_ms": 104.5392,
+      "l5_bytes": 38516953008,
+      "l5_rej_pct": 69.5,
+      "l4_bytes_cut_pct": 8.9,
+      "l5_bytes_cut_pct": 35.9
+    }
+  ],
+  "pyana_compression_crossover": [
+    {
+      "endgame": "KQK",
+      "stream_type": "delta_late",
+      "raw_bytes": 32768,
+      "y32_ratio": 1.8824,
+      "pyana_ratio": 40.7562,
+      "combined_ratio": 27.3294,
+      "pyana_decode_ms": 0.247,
+      "combined_decode_ms": 0.141
+    },
+    {
+      "endgame": "KBBK",
+      "stream_type": "delta_late",
+      "raw_bytes": 2097152,
+      "y32_ratio": 1.8819,
+      "pyana_ratio": 114.2551,
+      "combined_ratio": 181.5245,
+      "pyana_decode_ms": 15.354,
+      "combined_decode_ms": 9.912
+    },
+    {
+      "endgame": "KBNK",
+      "stream_type": "delta_early_d1",
+      "raw_bytes": 2097152,
+      "y32_ratio": 1.8824,
+      "pyana_ratio": 101.2921,
+      "combined_ratio": 138.7281,
+      "pyana_decode_ms": 15.071,
+      "combined_decode_ms": 9.039
+    },
+    {
+      "endgame": "KBNK",
+      "stream_type": "delta_late",
+      "raw_bytes": 2097152,
+      "y32_ratio": 1.8815,
+      "pyana_ratio": 107.0303,
+      "combined_ratio": 154.6116,
+      "pyana_decode_ms": 15.3,
+      "combined_decode_ms": 8.844
+    },
+    {
+      "endgame": "KNNNK_5pc",
+      "stream_type": "mate_plane_128MiB",
+      "raw_bytes": 134217728,
+      "y32_ratio": 1.8823,
+      "pyana_ratio": 109.6025,
+      "combined_ratio": 170.7863,
+      "pyana_decode_ms": 1034.914,
+      "combined_decode_ms": 654.659
+    },
+    {
+      "endgame": "KBNK",
+      "stream_type": "final_W_plane",
+      "raw_bytes": 2097152,
+      "y32_ratio": 0.6735,
+      "pyana_ratio": 1.1679,
+      "combined_ratio": 0.9359,
+      "pyana_decode_ms": 96.825,
+      "combined_decode_ms": 118.261
+    },
+    {
+      "endgame": "KNNNK_5pc",
+      "stream_type": "okW_plane_128MiB",
+      "raw_bytes": 134217728,
+      "y32_ratio": 0.6944,
+      "pyana_ratio": 1.1643,
+      "combined_ratio": 0.9195,
+      "pyana_decode_ms": 6187.129,
+      "combined_decode_ms": 7676.847
+    }
+  ]
+}

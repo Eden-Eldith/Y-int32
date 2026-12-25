@@ -1,0 +1,130 @@
+% Shared layout. Keep this file beside the manuscript and references.bib.
+\usepackage[margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,graphicx,xcolor}
+\usepackage{booktabs,array,tabularx,longtable,parskip,caption,etoolbox}
+\usepackage{tikz,placeins,lineno,needspace}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[nobottomtitles*]{titlesec}
+\renewcommand{\bottomtitlespace}{0.12\textheight}
+\usepackage[backend=bibtex,style=numeric,sorting=nyt,giveninits=true,
+  maxbibnames=6,minbibnames=3,isbn=false,date=long,urldate=long,backref=true]{biblatex}
+\providecommand{\PaperAssets}{}
+\providecommand{\PaperBibliography}{\addbibresource{references.bib}}
+\PaperBibliography
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{}
+\usepackage[unicode,pdfencoding=auto,pdflang={en-GB},bookmarksnumbered,
+  bookmarksopen,bookmarksopenlevel=1,linktoc=all,pdfdisplaydoctitle,colorlinks]{hyperref}
+\usepackage{bookmark}
+% Attach a numbered heading's destination after titlesec chooses the page.
+% Otherwise the link can land a page early when a heading has to move.
+\makeatletter
+\ifdefined\LinkTargetOff
+  \ifdefined\MakeLinkTarget
+    \def\ttl@Hy@refstepcounter#1{%
+      \LinkTargetOff\refstepcounter{#1}\LinkTargetOn
+      \def\ttl@Hy@saveanchor{\MakeLinkTarget{#1}}}
+  \fi
+\fi
+\makeatother
+\urlstyle{same}
+\UseMicrotypeSet[protrusion]{basicmath}
+\setlength{\emergencystretch}{3em}
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\clubpenalty=10000
+\brokenpenalty=10000
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\captionsetup{font=small,labelfont=bf,margin=2mm,skip=6pt}
+\captionsetup*[table]{position=top}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\pagestyle{plain}
+\raggedbottom
+
+% Optional fields may be left out in a hand-written manuscript.
+\providecommand{\PaperShortTitle}{\PaperTitle}
+\providecommand{\PaperSubtitle}{}
+\providecommand{\PaperKeywords}{}
+\providecommand{\PaperCoauthor}{}
+\providecommand{\PaperCoauthorDetail}{}
+\providecommand{\PaperORCID}{}
+\providecommand{\PaperEmail}{}
+\providecommand{\PaperAffiliation}{}
+\providecommand{\PaperCrest}{}
+\providecommand{\PaperDate}{}
+\providecommand{\PaperEdition}{}
+\providecommand{\PaperRepository}{}
+\providecommand{\PaperDOI}{}
+\providecommand{\PaperLicence}{}
+\newcommand{\Byline}{\PaperAuthor}
+\ifdefempty{\PaperCoauthor}{}{\appto\Byline{ and \PaperCoauthor}}
+\hypersetup{pdftitle={\PaperTitle},pdfauthor={\Byline},pdfsubject={\PaperShortTitle},
+  pdfkeywords={\PaperKeywords},linkcolor=blue!70!black,
+  urlcolor=blue!70!black,citecolor=blue!70!black}
+\ifdefempty{\PaperSubtitle}{}{\hypersetup{pdftitle={\PaperTitle\space--\space\PaperSubtitle}}}
+
+\newcommand{\minihead}[1]{\par\needspace{5\baselineskip}%
+  \noindent\textbf{#1}\par\nopagebreak\smallskip}
+\newcommand{\frontheading}[1]{\section*{\phantomsection#1}\addcontentsline{toc}{section}{#1}}
+\newcommand{\frontsubheading}[1]{\subsection*{\phantomsection#1}\addcontentsline{toc}{subsection}{#1}}
+\defbibheading{paperrefs}[References]{\frontheading{#1}}
+\newcommand{\source}[2][]{\textsuperscript{\cite[#1]{#2}}}
+\newcommand{\paperkeywords}{%
+  \ifdefempty{\PaperKeywords}{}{\par\medskip\noindent\textbf{Keywords}\quad\PaperKeywords\par}%
+  \medskip\hrule\medskip}
+\newcommand{\creditheading}{%
+  \subsection*{\phantomsection Author Contributions (CRediT Taxonomy)%
+    \texorpdfstring{\source{Brand2015CRediT}}{}}%
+  \addcontentsline{toc}{subsection}{Author Contributions (CRediT Taxonomy)}}
+\newcommand{\toolheading}{\frontsubheading{Software \& Tools}}
+\newcommand{\paperreferences}{%
+  \FloatBarrier
+  \begingroup\small\raggedright
+  \setlength{\bibitemsep}{4pt}\setlength{\bibhang}{1.5em}%
+  \printbibliography[heading=paperrefs]\endgroup}
+
+\newcommand{\paperopening}{%
+  \hypersetup{pageanchor=false}
+  \begin{titlepage}
+  \centering
+  \thispdfpagelabel{Cover}\pdfbookmark[1]{Cover}{paper-cover}
+  \setlength{\parskip}{0pt}
+  \vspace*{1cm}
+  \ifdefempty{\PaperCrest}{\vfill}{%
+    \includegraphics[width=.65\textwidth,height=.30\textheight,keepaspectratio]{\PaperAssets\PaperCrest}\par
+    \vspace{1cm}}
+  {\LARGE\bfseries\PaperTitle\par}
+  \ifdefempty{\PaperSubtitle}{}{\vspace{5mm}{\Large\PaperSubtitle\par}}
+  \vspace{1.5cm}
+  {\large\bfseries\PaperAuthor\par}
+  {\small
+    \ifdefempty{\PaperORCID}{}{\vspace{.3em}ORCID\quad\href{https://orcid.org/\PaperORCID}{\PaperORCID}\par}
+    \ifdefempty{\PaperAffiliation}{}{\vspace{.2em}\PaperAffiliation\par}
+    \ifdefempty{\PaperEmail}{}{\vspace{.2em}\href{mailto:\PaperEmail}{\PaperEmail}\par}}
+  \ifdefempty{\PaperCoauthor}{}{%
+    \vspace{1em}{\large\bfseries\PaperCoauthor\par}
+    \ifdefempty{\PaperCoauthorDetail}{}{\vspace{.3em}{\small\PaperCoauthorDetail\par}}}
+  \vfill
+  {\small
+    \ifdefempty{\PaperEdition}{}{\textit{\PaperEdition}\par\smallskip}
+    \ifdefempty{\PaperDate}{\today}{\PaperDate}\par
+    \ifdefempty{\PaperRepository}{}{\smallskip\textbf{Repository}\quad
+      \href{\PaperRepository}{\PaperRepository}\par}
+    \ifdefempty{\PaperDOI}{}{\smallskip\textbf{DOI}\quad
+      \href{https://doi.org/\PaperDOI}{\PaperDOI}\par}}
+  \ifdefempty{\PaperLicence}{}{%
+    \vspace{7mm}\hrule\smallskip{\footnotesize\PaperLicence\par}\smallskip\hrule}
+  \end{titlepage}
+  \hypersetup{pageanchor=true}
+  \pdfbookmark[1]{Contents}{paper-contents}
+  \begingroup\setlength{\parskip}{0pt}\tableofcontents\endgroup
+  \clearpage
+  \frontheading{Abstract}}
